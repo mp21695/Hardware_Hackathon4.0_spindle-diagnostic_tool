@@ -16,7 +16,7 @@
 | **FirmGen Task List & Iteration Screenshots** | [firmgen/screenshots/](./firmgen/screenshots/) | Included (4 screenshots) |
 | **PCB Schematics & Design Files** | [pcb/](./pcb/) ([Schematic PDF](./pcb/spindle_controller_schematic_and_connections.pdf)) | Schematics included *(add KiCad source + Gerbers)* |
 | **3D / CAD Enclosure & Spindle Rig** | [cad/spindlefinal.stp](./cad/spindlefinal.stp), [cad/housingfinal.stp](./cad/housingfinal.stp) (+ `.stl`) | Included (`.STP` + `.STL`) |
-| **Hardware & Team Photos** | [media/photos/](./media/photos/) | *Add 4–6 prototype + team group photos* |
+| **Hardware & Team Photos** | [media/photos/](./media/photos/) | 4 prototype photos included *(add team group photo)* |
 | **Demo Video (1–2 min)** | *[Insert YouTube / Drive Demo Video URL Here](#10-demo-video--project-photos)* | *Add recorded video link* |
 
 ---
@@ -223,12 +223,15 @@ The fastest path to close these gaps is to **record labeled fault runs directly 
 ## 10. Demo Video & Project Photos
 
 - **Demo Video (1–2 min Walkthrough):** *[Paste YouTube / Google Drive link here]*
-- **Hardware, Progress & Team Group Photos:** Upload 4–6 photos (including team group photo) into [media/photos/](./media/photos/) and uncomment below:
 
-```markdown
-<!-- Uncomment after uploading photos to media/photos/ -->
-<!-- ![Complete Prototype](./media/photos/01_prototype.jpg) -->
-<!-- ![PCB & Wiring Close-up](./media/photos/02_pcb_wiring.jpg) -->
-<!-- ![OLED Live Diagnostics](./media/photos/03_oled_live.jpg) -->
-<!-- ![Team 20 Group Photo](./media/photos/04_team_group.jpg) -->
-```
+### Hardware Prototype & Live Diagnostics Gallery ([media/photos/](./media/photos/))
+
+| 1. Full Benchtop Spindle Test Rig & Sensor Mount | 2. 3D-Printed Motor Housing & IR Tachometer Close-Up |
+|---|---|
+| ![Full Spindle Rig](./media/photos/01_spindle_rig_full.jpg) | ![Spindle Head & IR Sensor](./media/photos/02_spindle_head_closeup.jpg) |
+
+| 3. Live OLED — Healthy Running (`NORMAL`, `SPD:MID`) | 4. Live OLED — Stage 1 Fault (`NON-SYNC ANOMALY!`) |
+|---|---|
+| ![OLED Normal Live](./media/photos/03_oled_normal_live.jpg) | ![OLED Non-Sync Anomaly](./media/photos/04_oled_nonsync_anomaly.jpg) |
+
+*(Add your team group photo to `media/photos/` before final lock!)*

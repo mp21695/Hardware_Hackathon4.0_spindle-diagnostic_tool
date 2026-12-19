@@ -1,8 +1,9 @@
 # Project Photos (`media/photos/`)
 
-> **Submission Reminder (Section 6):** Upload **4 to 6 photos** into this folder:
-> 1. Complete assembled spindle rig + custom PCB
-> 2. Close-up of the soldered `Team_20` PCB, Glyph C3 & sensors
-> 3. Live OLED display showing `NORMAL` (`HP: 96–100%`) and fault alert (`IMBALANCE` / `LOOSENESS`)
-> 4. Build / soldering / testing progress shot
-> 5. **Team group photo!**
+Included in this folder:
+- [01_spindle_rig_full.jpg](./01_spindle_rig_full.jpg) — Full benchtop spindle test rig, 3D-printed housing, sensor board & cable harness
+- [02_spindle_head_closeup.jpg](./02_spindle_head_closeup.jpg) — Front close-up of the 3D-printed motor housing and IR tachometer sensor
+- [03_oled_normal_live.jpg](./03_oled_normal_live.jpg) — Live OLED output showing `NORMAL` / `SPD:MID CONTINUE`
+- [04_oled_nonsync_anomaly.jpg](./04_oled_nonsync_anomaly.jpg) — Live OLED output showing Stage 1 `CAUSE UNKNOWN` / `NON-SYNC ANOMALY!`
+
+> **Final Reminder (Section 6):** Don't forget to drop your **team group photo** into this folder!
