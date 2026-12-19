@@ -1,7 +1,7 @@
 # Spindle Condition Diagnostic Tool (`Team_20`)
 
 > **Hardware Hackathon 4.0 — Problem Statement 04: Spindle Condition Diagnostics**  
-> A low-cost, standalone, retrofit spindle condition monitoring system running **100% on-device on an ESP32-C3 (PCB Cupid Glyph C3)**—combining dual Butterworth band-pass DSP filtering, speed-adaptive baseline normalization, 6-second on-device calibration, Synchronous Zero-Current Motor Blanking, and a two-stage Edge AI engine (Weighted Anomaly Gate + 30-Tree Random Forest) with **`~0.29 ms` inference latency** and **zero cloud or laptop dependency**.
+> We built a low-cost, clamp-on, standalone diagnostic tool that tells a machine shop whether a spindle is healthy, which fault is developing, and how urgently to act. Mounted on the spindle housing, it combines **vibration (`MPU-6050`)**, **rotational speed (`IR tachometer` + HPS FFT fallback)**, and **temperature (`DS18B20`)** on a **PCB Cupid Glyph C3 (`ESP32-C3`)**, with an on-device **Dual Butterworth DSP + 30-Tree Random Forest** turning sensor waveforms into a plain-English verdict in **`~0.29 ms`** — with **zero cloud or laptop dependency**.
 
 ---
 
@@ -17,46 +17,80 @@
 | **PCB Schematics & Design Files** | [pcb/](./pcb/) ([Schematic PDF](./pcb/spindle_controller_schematic_and_connections.pdf)) | Schematics included *(add KiCad source + Gerbers)* |
 | **3D / CAD Enclosure & Spindle Rig** | [cad/spindlefinal.stp](./cad/spindlefinal.stp), [cad/housingfinal.stp](./cad/housingfinal.stp) (+ `.stl`) | Included (`.STP` + `.STL`) |
 | **Hardware & Team Photos** | [media/photos/](./media/photos/) | *Add 4–6 prototype + team group photos* |
-| **Demo Video (1–2 min)** | *[Insert YouTube / Drive Demo Video URL Here](#9-demo-video--project-photos)* | *Add recorded video link* |
+| **Demo Video (1–2 min)** | *[Insert YouTube / Drive Demo Video URL Here](#10-demo-video--project-photos)* | *Add recorded video link* |
 
 ---
 
 ## 1. Problem Statement
 
-High-speed spindles used in CNC machines, VMCs, and PCB drilling machines are susceptible to bearing degradation, rotor imbalance, and mechanical looseness. Conventional vibration monitoring systems that rely on **fixed RMS thresholds** generate frequent **false alarms whenever spindle speeds or operating loads change**, leading operators to ignore warnings until costly downtime or spindle failure occurs.
+Small and mid-sized machining shops run their CNC spindles until something breaks, or service them on a fixed calendar, because continuous condition monitoring is too expensive and requires a vibration specialist to interpret. Conventional fixed-threshold vibration meters also generate frequent **false alarms whenever spindle speeds or operating loads change**.
 
-**Our Goal:** Build a retrofit, low-cost spindle diagnostic device that correlates vibration signatures with rotational speed and operating conditions, cleanly separates **normal speed/load variations** from **developing mechanical faults**, and provides immediate, actionable health status right at the machine.
+Shops need an affordable, portable, contact-type diagnostic tool that mounts on the spindle housing, measures vibration, rotational speed, and temperature together, and uses on-device machine learning to report spindle condition in plain terms: **whether it is healthy, which fault is developing (`imbalance`, `looseness`, `non-synchronous anomaly`, `overheating`), and how urgently to intervene.**
 
----
-
-## 2. Target Users
-
-- **Small & Medium Manufacturing Workshops (MSMEs):** Affordable (`~₹2,670` prototype BOM) retrofit predictive maintenance for older CNC mills, VMCs, lathes, and PCB drilling machines lacking OEM vibration telemetry.
-- **Machine Operators & Shop-Floor Technicians:** Clear, real-time local diagnostics on a `0.96"` OLED + Green/Red LEDs + `2.7 kHz` buzzer (`NORMAL`, `IMBALANCE`, `LOOSENESS`, `CAUSE UNKNOWN`, `OVERHEAT!`) with continuous `0–100%` Health Score and direct actions (`CONTINUE`, `Check rotor/mass`, `Tighten mount bolts`).
-- **Maintenance & Reliability Engineers:** On-device 6-second NVS baseline calibration for cross-machine adaptation without retraining, plus USB Serial CSV feature logging for trend analysis.
-- **Makerspaces, Research Labs & Desktop CNC Users:** Compact, non-invasive condition monitor for benchtop spindles and motor rigs.
+- **In scope:** Real-time condition diagnosis of a running spindle on machines that have no built-in condition monitoring, with speed-adaptive normalization and standalone visual/audible alerts.
+- **Out of scope (for now):** Cutting-tool wear and surface cut quality, remaining-useful-life (RUL) prediction, and direct integration into the machine's proprietary CNC controller.
 
 ---
 
-## 3. System Architecture & Verified Benchmarks
+## 2. Pain Points We Address
 
-| Stage / Feature | Implementation | Verified Result |
+The core pain is **unplanned spindle downtime** that nobody saw coming. Our tool targets each reason developing faults go unseen today:
+
+| Pain Point | What Happens Today | How Our Tool Addresses It |
 |---|---|---|
-| **Stage 0 — Dual Butterworth Band-Pass DSP** | 2nd-order Butterworth IIR Bank @ `250 Hz` (`N = 512`): **Sync Band (`1.5–38 Hz`)** isolates `1×–4×` harmonics; **Non-Sync HF Band (`40–115 Hz`)** isolates rubbing/impacts | Bit-exact Python ↔ C++ (`float32` max error `5.6e-6`) |
-| **Speed-Adaptive Normalization** | Normalizes 10 DSP features against healthy RPM baseline (`IR Tachometer` on `GPIO 6` + `HPS FFT` fallback) | **High-RPM Healthy FAR: `0.00%`** vs. **`100.0%`** fixed RMS |
-| **Stage 1 — Weighted Anomaly Gate** | Weighted Mahalanobis-style score $D$ → continuous `0–100%` Health Score + catches unknown non-synchronous faults (`CAUSE UNKNOWN`) | **`100.0%`** unseen non-sync impact/rub recall (`90/90`, mean $D = 13.88$) |
-| **Stage 2 — 30-Tree Random Forest** | 3-class pure-C++ forest (`NORMAL`, `IMBALANCE`, `LOOSENESS`; `18/30` vote quorum) + `2-of-3` persistence debounce (~4 s) | **`100.0%`** recall on `IMBALANCE` & `LOOSENESS`; **`5/5` on-chip self-test PASS** (`30/30` tree votes) |
-| **On-Device Calibration (NVS Flash)** | Hold `RX` button 2 s (or auto-calibrates on first boot) → learns 3 healthy windows (~6 s) and persists to ESP32-C3 flash | Live healthy rig verified: **`NORMAL`, `HP: 96–100%`, `D: 0.23–1.29`, `RF: 29–30/30`** |
-| **EMI-Hardened Firmware I2C** | **Synchronous Zero-Current Motor Blanking** (pulses TB6612FNG to High-Z Coast `AIN1=0` during I2C/OLED writes) + 3-sample majority-voted SW I2C | Zero watchdog hangs & zero `MPU6050 ERROR` across `LOW / MID / HIGH` speeds |
-| **Measured On-Chip Footprint & Latency** | `spindle_model.h` (`18.0 KB` source); full ESP-IDF binary `276 KB` (`91%` of 3 MB app partition free) | **DSP: `~173 ms`**, **30-Tree RF ML: `~0.29 ms` (`284–313 µs`)** on ESP32-C3 |
+| **Unplanned spindle failure** | A seized or damaged spindle stops the machine, scraps the part in progress, and requires a costly rebuild with a long lead time. | Tracks vibration and temperature continuously and flags a developing fault while it is still an early warning. |
+| **Monitoring is too expensive** | Industrial condition-monitoring systems are priced per machine (`₹50,000+`) and are hard to justify for a small shop. | Built from accessible embedded parts (`ESP32-C3`, `MPU-6050`, `IR tachometer`, `DS18B20`, `OLED`) for **`~₹2,670`** prototype cost. |
+| **Diagnosis needs an expert** | Reading FFT vibration spectra takes a trained vibration analyst most small shops do not have. | Dual Butterworth DSP + 30-Tree Random Forest turns raw waveforms into a plain verdict, `0–100%` Health Score, and action on the OLED, LEDs, and buzzer. |
+| **Readings ignore spindle speed** | Handheld vibration meters give one fixed overall number, causing false alarms when RPM varies from job to job. | Tracks RPM via IR tachometer (with HPS FFT fallback) and normalizes vibration at running-speed orders (`1×, 2×, 3×, 4×`) plus a separate non-synchronous band (`40–115 Hz`). |
+| **Calendar maintenance wastes or misses** | Fixed-interval servicing replaces healthy parts early and still misses faults that develop between visits. | Supports condition-based maintenance: act when the data and sustained fault alerts say so. |
+| **Older machines have no sensors** | Legacy or closed-controller CNC/VMC machines cannot be monitored without invasive retrofits. | Clamp-on, battery-capable, and standalone: needs no wiring into the machine or its CNC controller. |
+
+---
+
+## 3. Target Users
+
+The primary user is the **maintenance team at a small or mid-sized CNC machine shop**, while operators, managers, service providers, and training labs benefit from the same readings:
+
+| User | What They Need | How They Use the Tool |
+|---|---|---|
+| **Maintenance technicians & engineers (primary)** | Early, trustworthy warning and a likely root cause before tearing down a spindle. | Clamp it onto a suspect spindle or leave it on critical machines; read fault class, anomaly score $D$, and RF vote confidence (`xx/30`). |
+| **CNC machine operators** | A simple go / caution / stop signal during a shift without decoding graphs. | Glance at the OLED Health %, Green/Red status LEDs, and `2.7 kHz` audible buzzer alarm. |
+| **Production & plant managers** | Fewer surprise stoppages and planned maintenance windows. | Use logged CSV health scores and anomaly trends to schedule servicing between jobs. |
+| **Spindle repair & service providers** | A quick, portable health check before and after a spindle rebuild. | Run it as a pre/post-rebuild acceptance test and attach logged metrics to the service report. |
+| **Technical institutes & training labs** | An affordable, hands-on way to teach predictive maintenance & DSP. | Demonstrate live fault signatures (`imbalance`, `looseness`, `non-sync rubbing`) and run the built-in 5-case on-chip self-test (`t`). |
+
+---
+
+## 4. How the Tool Works & Verified Benchmarks
+
+The tool runs a strictly sequential **four-stage real-time pipeline** every ~2 seconds (`512` samples @ `250 Hz`), **100% on the ESP32-C3**:
+
+1. **Sense:** The `MPU-6050` on the spindle housing measures 2-axis (`X/Y`, `±8 g`) vibration at `250 Hz` using **Synchronous Zero-Current Motor Blanking** (briefly coasting the TB6612FNG to `0 mA` during I2C reads to eliminate brushed-motor EMI). The `IR tachometer` (`GPIO 6`, `30 ms` ISR debounce + HPS FFT fallback) measures RPM, and `DS18B20` (`GPIO 1`) reads housing surface temperature asynchronously.
+2. **Extract Features:** Dual 2nd-order Butterworth IIR Band-Pass filters split raw vibration into the **Synchronous Band (`1.5–38 Hz`)** and **Non-Synchronous High-Frequency Band (`40–115 Hz`)**. A 512-point Hann `float32` FFT extracts **10 physics-informed features** (`vib_rms`, `1×`, `2×`, `3×+4×`, harmonic ratio, non-sync energy ratio, `HF RMS`, `HF kurtosis`, `HF crest factor`, and nominal/optional current), normalized against a **6-second on-device calibrated baseline** stored in NVS flash.
+3. **Classify (Two-Stage Edge AI):**
+   - **Stage 1 — Weighted Anomaly Gate:** Computes anomaly score $D$ and continuous **`0–100%` Health Score**; catches unexpected rubbing, chatter, or impacts honestly as **`CAUSE UNKNOWN` (`Non-sync anomaly!`)** instead of guessing.
+   - **Stage 2 — 30-Tree Random Forest (`~0.29 ms`):** Classifies `NORMAL`, `IMBALANCE`, or `LOOSENESS` with an **`18/30` vote quorum** plus a **`2-of-3` persistence voter (~4 s)** so accidental 1-second table bumps never trigger false alarms.
+4. **Report:** Displays `HP%`, `RPM`, `Temp`, verdict, operator action, $D$, and `RF votes/30` on the `0.96"` OLED, drives Green/Red LEDs + `2.7 kHz` piezo buzzer, and streams structured telemetry / CSV lines over USB Serial (`115200` baud) for logging and retraining.
+
+### Verified Performance Summary
+
+| Metric | Conventional Fixed RMS | **Our DSP + 2-Stage Edge AI (ESP32-C3)** |
+|---|---|---|
+| High-RPM Healthy False Alarm Rate (`≥ 260 RPM`) | **100.0%** | **0.00%** |
+| Fault Recall (`IMBALANCE` / `LOOSENESS`) | — | **100.0% / 100.0%** (unseen runs) |
+| Unseen Non-Sync Rubbing/Impact → `CAUSE UNKNOWN` | N/A | **100.0%** (`90/90`, mean $D = 13.88$) |
+| On-Chip Bare-Board Self-Test (`'t'`) | — | **5 / 5 PASSED** (`30/30` tree votes) |
+| Python ↔ C++ Parity (`float32` Biquads & 30 Trees) | — | **100% exact** (`5.6e-6` max filter error) |
+| Live Calibrated Hardware Rig (`LOW/MID/HIGH`) | — | **`NORMAL`, `HP: 96–100%`, `D: 0.23–1.29`, `RF: 29–30/30`** |
+| Measured On-Chip Latency & Binary Size | — | **DSP `~173 ms`**, **ML `~0.29 ms` (`290 µs`)**, `276 KB` (`91%` flash free) |
 
 ![DSP Synchronous vs Non-Synchronous Segregation](./ml_pipeline/results/dsp_segregation_demo.png)
 
 ---
 
-## 4. Hardware Wiring, PCB & Bill of Materials (BOM)
+## 5. Hardware Wiring, PCB & Bill of Materials (BOM)
 
-### 4.1 Pin Mapping (`Team_20.zip` Custom PCB — PCB Cupid Glyph C3 / ESP32-C3)
+### 5.1 Pin Mapping (`Team_20.zip` Custom PCB — PCB Cupid Glyph C3 / ESP32-C3)
 
 | Peripheral / Module | PCB Ref | Glyph C3 GPIO | Wiring & Peripheral Notes |
 |---|---|---|---|
@@ -74,7 +108,7 @@ High-speed spindles used in CNC machines, VMCs, and PCB drilling machines are su
 
 > **Power Safety Precaution:** Always verify `U5` outputs `5.0 V` before connecting to `VBUS`, and **NEVER connect laptop USB-C while `J1` battery / Buck `5V → VBUS` is powered**.
 
-### 4.2 PCB & Schematic Links
+### 5.2 PCB & Schematic Links
 
 - **Schematic & Connections PDF:** [pcb/spindle_controller_schematic_and_connections.pdf](./pcb/spindle_controller_schematic_and_connections.pdf)
 - **KiCad Schematic (`Team_20.zip`):** [pcb/kicad_schematic_team20.jpg](./pcb/kicad_schematic_team20.jpg)
@@ -85,7 +119,7 @@ High-speed spindles used in CNC machines, VMCs, and PCB drilling machines are su
   <img src="./pcb/kicad_schematic_team20.jpg" alt="Team_20 KiCad Schematic" width="760"/>
 </p>
 
-### 4.3 Bill of Materials (BOM)
+### 5.3 Bill of Materials (BOM)
 
 | # | Component | Qty | Cost (INR) | Purpose |
 |---|---|---:|---:|---|
@@ -103,9 +137,9 @@ High-speed spindles used in CNC machines, VMCs, and PCB drilling machines are su
 
 ---
 
-## 5. Build, Flash & Demo Instructions
+## 6. Build, Flash & Demo Instructions
 
-### 5.1 Reproduce ML Dataset, Training & C++ Parity (Python 3.10+)
+### 6.1 Reproduce ML Dataset, Training & C++ Parity (Python 3.10+)
 
 ```bash
 cd ml_pipeline
@@ -115,7 +149,7 @@ python train_and_export.py       # OLS baselines + 30-Tree RF -> export/spindle_
 python verify_and_plot.py        # Verifies 100% Python <-> C++ parity & regenerates plots
 ```
 
-### 5.2 Build & Flash ESP32-C3 Firmware (ESP-IDF v5.5)
+### 6.2 Build & Flash ESP32-C3 Firmware (ESP-IDF v5.5)
 
 1. Switch **battery power OFF** and connect the Glyph C3 via USB-C (e.g., `COM3`).
 2. Run in an ESP-IDF v5.5 environment (`cmd.exe`):
@@ -127,7 +161,7 @@ idf.py build
 idf.py -p COM3 flash
 ```
 
-### 5.3 Standalone Operation & Live Demo Controls
+### 6.3 Standalone Operation & Live Demo Controls
 
 - **Auto-Start Standalone:** Unplug USB-C and switch battery ON. The spindle auto-starts at `LOW` (`PWM 110`), loads the calibrated baseline from NVS flash (or auto-calibrates on first boot in ~6 s), and updates the OLED every ~2 seconds.
 - **Physical `RX` Button (`GPIO 20`):**
@@ -141,7 +175,7 @@ idf.py -p COM3 flash
 
 ---
 
-## 6. CraftifAI FirmGen Deliverables
+## 7. CraftifAI FirmGen Deliverables
 
 - **Exported FirmGen Chat History (71 messages):** [firmgen/chat-c65bbe4e-88cc-4200-a88f-6a4a56e79fb1.html](./firmgen/chat-c65bbe4e-88cc-4200-a88f-6a4a56e79fb1.html)
 - **Uploaded Hardware & Firmware Context Specs:** [firmgen/upload_context/](./firmgen/upload_context/) (`pins.h`, `01_HARDWARE_PINMAP.md`, `02_FIRMWARE_SPEC.md`, `03_FIRMGEN_PROMPT.txt`)
@@ -158,7 +192,7 @@ idf.py -p COM3 flash
 
 ---
 
-## 7. 3D / CAD Enclosure & Spindle Rig Files
+## 8. 3D / CAD Enclosure & Spindle Rig Files
 
 - **Spindle Rotor / Disc Assembly:** [cad/spindlefinal.stp](./cad/spindlefinal.stp) (`STEP`) | [cad/spindlefinal.stl](./cad/spindlefinal.stl) (`STL`)
 - **Sensor & Controller Housing:** [cad/housingfinal.stp](./cad/housingfinal.stp) (`STEP`) | [cad/housingfinal.stl](./cad/housingfinal.stl) (`STL`)
@@ -166,20 +200,30 @@ idf.py -p COM3 flash
 
 ---
 
-## 8. Current Limitations & Future Work
+## 9. Current Limitations & Next Steps
 
-1. **Benchtop BO Motor vs. Industrial High-Speed Spindle:** Our prototype uses a `60–320 RPM` single-shaft yellow BO plastic gear motor rather than a `10,000–24,000 RPM` steel-bearing CNC spindle. Consequently, sampling runs at **`250 Hz`** (`125 Hz` Nyquist) over I2C rather than `10–50 kHz` industrial SPI/IEPE accelerometers, and a rolling-element bearing degradation class was intentionally excluded (since the BO rig has no rolling bearings—though the `40–115 Hz` non-synchronous band and `CAUSE UNKNOWN` stage extend directly to BPFO/BPFI bearing frequencies on higher-rate hardware).
-2. **Synthetic Training + On-Device Adaptation:** The base 30-tree Random Forest is trained on physics-informed synthetic time-domain waveforms and adapted to the physical BO motor via on-device NVS baseline calibration (`sigma_scale = 4.5` to absorb plastic gearbox scatter). Collecting a multi-rig real-hardware labeled dataset will tighten fault sensitivity further.
-3. **Brushed-Motor Commutator EMI:** Unshielded brushed DC motor arcing can disturb I2C and induce spurious IR edges. Mitigated in firmware via **Synchronous Zero-Current Motor Blanking**, majority-voted software I2C, and bounded HPS FFT RPM fallback, and in hardware via `0.1 µF` ceramic + `100 µF` decoupling caps. Industrial brushless/VFD spindles or shielded twisted-pair cabling eliminate this naturally.
-4. **Deferred Optional Channels (`ACS712` & Condenser Mic):** The unamplified condenser mic was pruned due to ambient hall noise, and `ACS712` (`GPIO 0`, `HAS_ACS712 = false`) is unpopulated on `Team_20.zip` PCB (firmware keeps drop-in hooks for `NORMAL (LOAD)` discrimination).
-5. **Thermal Contact & Industrial Packaging:** `DS18B20` requires an external `4.7 kΩ` pull-up on `GPIO 1` and falls back cleanly to `28.0 °C` when unplugged; shop-floor deployment should bond the probe directly to the spindle bearing housing inside an IP-rated dust/coolant-sealed housing.
+The biggest gaps between our working hackathon prototype and a shop-floor industrial product are **accelerometer bandwidth**, **benchtop test-rig dynamics vs. high-speed steel-bearing spindles**, and **real labeled industrial fault data**:
+
+| Area | Current Limitation | Why It Matters |
+|---|---|---|
+| **Vibration sensor bandwidth** | The `MPU-6050` is sampled at `250 Hz` (`125 Hz` Nyquist, `±8 g`, 2-axis X/Y) over I2C, with an internal ceiling around `1 kHz` (`~260 Hz` usable bandwidth). | Well suited for our `150–320 RPM` benchtop rig, but early rolling-element bearing defects on `10,000–24,000 RPM` CNC spindles appear in the multi-kHz range and would be missed. |
+| **Test rig vs. real CNC spindle** | Validated on a single-shaft yellow BO plastic gear motor rig without rolling-element bearings (`sigma_scale = 4.5` absorbs plastic gearbox scatter). | A dedicated rolling-element bearing-wear class was intentionally excluded on this rig; real steel spindles exhibit cleaner synchronous orders and higher-frequency bearing resonances. |
+| **Mounting sensitivity** | Vibration readings depend on how firmly and where the sensor housing is mounted. | A loose clamp can mimic mechanical looseness, and moving the tool to a new surface requires a quick 6-second re-calibration (`RX` button hold). |
+| **Speed sensing & EMI** | The optical IR tachometer needs a reflective mark and clear line of sight; brushed-motor commutator arcs can inject EMI onto I2C/IR lines. | Coolant, chips, or ambient light can disrupt optical pulses (mitigated via `30 ms` ISR debounce, HPS FFT fallback, Synchronous Zero-Current Motor Blanking, and `0.1 µF`/`100 µF` decoupling caps). |
+| **Temperature measurement** | `DS18B20` reads external housing temperature (not the internal bearing race), needs a `4.7 kΩ` pull-up on `GPIO 1`, and defaults gracefully to `28.0 °C` if disconnected. | External thermal readings lag internal bearing heating and are affected by ambient air and coolant. |
+| **ML training data** | The base 30-tree Random Forest is trained on physics-informed synthetic time-domain data and adapted to the physical rig via on-device NVS baseline calibration. | Real labeled fault datasets recorded across multiple industrial spindles are still needed to validate fleet-wide false-alarm rates. |
+| **Operating load sensing** | Optional `ACS712` current sensor (`GPIO 0`, `HAS_ACS712 = false`) is not populated on the `Team_20.zip` PCB (unamplified mic was also pruned due to ambient hall noise). | Heavy cutting loads without current feedback can raise vibration similarly to a fault; firmware keeps `HAS_ACS712` hooks ready for drop-in use. |
+| **Diagnosis scope & enclosure** | Detects single dominant faults (`IMBALANCE`, `LOOSENESS`) and unknown non-synchronous anomalies (`CAUSE UNKNOWN`), with no remaining-useful-life (RUL) estimate or IP-rated enclosure yet. | Combined simultaneous faults may be flagged generically, and a PLA prototype housing is not yet sealed against CNC coolant and metal swarf. |
+
+### Next Steps
+The fastest path to close these gaps is to **record labeled fault runs directly on a real CNC spindle** (using the built-in `'l'` CSV serial logger) and retrain our Python pipeline (`train_and_export.py --csv ...`) into a drop-in `spindle_model.h`. Beyond data, the key hardware upgrades are a **wider-band SPI/IEPE accelerometer** (such as `ADXL1002` / `IIS3DWB`) to capture multi-kHz early bearing defects, enabling the **current clamp / `ACS712`** channel for cutting-load compensation, and packaging the PCB inside a **coolant-resistant IP65 aluminum clamp-on enclosure** with optional Wi-Fi/MQTT fleet logging.
 
 ---
 
-## 9. Demo Video & Project Photos
+## 10. Demo Video & Project Photos
 
 - **Demo Video (1–2 min Walkthrough):** *[Paste YouTube / Google Drive link here]*
-- **Hardware, Progress & Team Group Photos:** Upload 4–6 photos (including team group photo) into [media/photos/](./media/photos/) and embed them below:
+- **Hardware, Progress & Team Group Photos:** Upload 4–6 photos (including team group photo) into [media/photos/](./media/photos/) and uncomment below:
 
 ```markdown
 <!-- Uncomment after uploading photos to media/photos/ -->
