@@ -1,0 +1,43 @@
+================ DSP + SYNC/NON-SYNC SEGREGATION SUMMARY (3-CLASS) ================
+Time-Domain Waveform Simulation -> 250 Hz, 512 samples/window (0.488 Hz bins)
+Filter Bank: Sync BPF (1.5-38.0 Hz) + Non-Sync HF BPF (40.0-115.0 Hz)
+IR Tachometer RPM Estimation MAE: 2.00 RPM
+
+================ BASELINE: CONVENTIONAL FIXED RMS THRESHOLD ================
+Fixed RMS threshold (calibrated at <=235 RPM): 0.0779
+  False Alarm Rate (all healthy speeds/loads):  25.0%
+  False Alarm Rate (high-RPM healthy >=260)  : 100.0%
+  Fault Detection Recall                     : 100.0%
+
+================ OUR DSP + 2-STAGE EDGE ML MODEL (3-CLASS + ACS712 LOAD) ================
+Train runs: 24 (720 windows) | Unseen Test runs: 12 (360 windows)
+Anomaly Thresholds: T_warn = 2.117, T_crit = 4.447 (Healthy train max = 1.783)
+
+False Alarm Rate (on unseen healthy runs):
+  Single-window FAR          :  0.00%
+  3-of-5 Smoothed FAR (all)  :  0.00%
+    -> Healthy Idle FAR      :  0.00%
+    -> Healthy Under-Load FAR:  0.00%
+
+Per-Fault Recall on unseen runs (Single-window vs. 3-of-5 steady-state):
+  IMBALANCE       : Single-win = 100.0% | 3-of-5 Exact = 100.0% | Any-fault = 100.0%
+  LOOSENESS       : Single-win = 100.0% | 3-of-5 Exact = 100.0% | Any-fault = 100.0%
+
+OOD Unseen Non-Sync Rubbing/Impact Anomaly (90 windows):
+  Flagged as Abnormal: 100.0% (CAUSE_UNKNOWN: 100.0%, mean D=13.88)
+
+Confusion Matrix (Single-window; rows=True [0..2], cols=Pred [0=NORM, 1=IMB, 2=LOOSE, 3=UNK]):
+  True NORMAL        : [  120     0     0     0 ]
+  True IMBALANCE     : [    0   120     0     0 ]
+  True LOOSENESS     : [    0     0   120     0 ]
+
+Top Feature Importances (Random Forest):
+  peak_1x         : 0.286
+  harmonic_ratio  : 0.169
+  vib_rms         : 0.165
+  peak_2x         : 0.148
+  nonsync_ratio   : 0.144
+  peak_3x4x       : 0.082
+  motor_current   : 0.005
+
+Exported DSP + ML C++ header: C:\Users\muska\Documents\antigravity\brave-maxwell\spindle_diagnostics\export\spindle_model.h (18.0 KB source)

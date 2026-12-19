@@ -1,0 +1,19 @@
+Target Board: PCB Cupid Glyph C3 (ESP32-C3-MINI-1) on our final manufactured `Team_20.zip` PCB (ESP-IDF C++ `main.cpp`, USB Serial/JTAG console at 115200 baud).
+
+I have uploaded four authoritative files to this workspace:
+1. `pins.h` — FINAL exact pin map, LEDC timer/channel assignments, LED polarity (`LEDS_ACTIVE_LOW = false`), and optional ACS712 toggle (`HAS_ACS712 = false`). **Include `"pins.h"` verbatim and use ONLY its constants!**
+2. `01_HARDWARE_PINMAP.md` — Component-by-component wiring for `Team_20.zip` PCB and mandatory peripheral constraints.
+3. `02_FIRMWARE_SPEC.md` — Full real-time DSP, IR debounce, 3-class ML inference, LED/Piezo/OLED HMI, NVS auto-calibration, Serial commands, and `'t'` On-Chip Self-Test spec.
+4. `spindle_model.h` — Pre-trained 18.0 KB 3-class (`NORMAL`, `IMBALANCE`, `LOOSENESS` + `CAUSE UNKNOWN`) C++ header containing Butterworth IIR Band-Pass filters and 30 decision trees. **Include `"spindle_model.h"` verbatim without modifying its filter coefficients or decision trees!**
+
+Non-Negotiable Requirements:
+1. `#include "pins.h"` and use its exact constants:
+   - I2C `SDA=4, SCL=5` @ `100 kHz` (`MPU-6050 0x68` accepting clone `WHO_AM_I` `0x68/0x70/0x71/0x98`, `0.96" OLED 128x64` @ `0x3C`).
+   - Motor TB6612FNG: `PIN_MOTOR_PWMA=2` on **LEDC Timer 0, Channel 0 (`20 kHz`, 8-bit)**, `PIN_MOTOR_AIN1=3`.
+   - Passive Piezo Buzzer: `PIN_BUZZER=10` on **LEDC Timer 1, Channel 2 (`2.7 kHz`, 50% duty = 128)** — MUST be on Timer 1 (NOT Ch 1 / Timer 0) so buzzer never disturbs motor PWM!
+   - DS18B20: `PIN_DS18B20=1` (non-blocking async conversion; graceful `28.0 °C` fallback + periodic retry if `nan`/unplugged).
+   - IR Tachometer: `PIN_IR_TACH=6` (falling-edge ISR with `IR_DEBOUNCE_US = 30000UL` lockout, 1 mark/rev + automatic HPS FFT RPM fallback).
+   - Status LEDs: `PIN_LED_D3=8` (Green), `PIN_LED_D4=9` (Red), respecting `LEDS_ACTIVE_LOW = false` (Active-HIGH; both initialized OFF on boot).
+   - Optional ACS712: guarded by `HAS_ACS712` (default `false`; when `false`, supply nominal baseline current `SpindleML::DEFAULT_SLOPE[9]*rpm + SpindleML::DEFAULT_INTERCEPT[9]` so `norm[9] == 1.0`).
+2. Run strictly sequential `Sample (512 pts @ 250 Hz) -> DSP (float32 FFT + Butterworth BPF) & ML -> Async Temp + 128x64 OLED` phases so I2C never collides.
+3. Implement Serial commands `'0'/'1'/'2'/'3'`, `'w'`, `'c'` (10-second NVS auto-calibrate), `'r'`, `'l'`, `'z'`, and **`'t'` (On-Chip Self-Test Mode)** working even on a bare Glyph C3 with NO sensors connected (exact 5 waveforms specified in `02_FIRMWARE_SPEC.md`, printing latency in ms and `5 / 5 PASSED`).

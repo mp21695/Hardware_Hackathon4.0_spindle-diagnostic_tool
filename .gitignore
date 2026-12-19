@@ -1,0 +1,17 @@
+# Build artifacts & caches
+build/
+**/build/
+managed_components/
+**/managed_components/
+sdkconfig
+sdkconfig.old
+__pycache__/
+*.pyc
+*.pyo
+*.o
+*.obj
+*.exe
+.craftif/
+.firmgen/
+.DS_Store
+Thumbs.db
