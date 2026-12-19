@@ -15,7 +15,7 @@
 | **CraftifAI FirmGen Chat Export** | [firmgen/chat-c65bbe4e-88cc-4200-a88f-6a4a56e79fb1.html](./firmgen/chat-c65bbe4e-88cc-4200-a88f-6a4a56e79fb1.html) | Included (71 messages) |
 | **FirmGen Task List & Iteration Screenshots** | [firmgen/screenshots/](./firmgen/screenshots/) | Included (4 screenshots) |
 | **PCB Schematics & Design Files** | [pcb/](./pcb/) ([Schematic PDF](./pcb/spindle_controller_schematic_and_connections.pdf)) | Schematics included *(add KiCad source + Gerbers)* |
-| **3D / CAD Enclosure & Spindle Rig** | [cad/spindlefinal.stl](./cad/spindlefinal.stl), [cad/housingfinal.stl](./cad/housingfinal.stl) | `.STL` included *(add `.STEP` exports if available)* |
+| **3D / CAD Enclosure & Spindle Rig** | [cad/spindlefinal.stp](./cad/spindlefinal.stp), [cad/housingfinal.stp](./cad/housingfinal.stp) (+ `.stl`) | Included (`.STP` + `.STL`) |
 | **Hardware & Team Photos** | [media/photos/](./media/photos/) | *Add 4–6 prototype + team group photos* |
 | **Demo Video (1–2 min)** | *[Insert YouTube / Drive Demo Video URL Here](#9-demo-video--project-photos)* | *Add recorded video link* |
 
@@ -160,9 +160,9 @@ idf.py -p COM3 flash
 
 ## 7. 3D / CAD Enclosure & Spindle Rig Files
 
-- **Spindle Rotor / Disc Assembly:** [cad/spindlefinal.stl](./cad/spindlefinal.stl)
-- **Sensor & Controller Housing:** [cad/housingfinal.stl](./cad/housingfinal.stl)
-- **All CAD files folder:** [cad/](./cad/) *(add `.STEP` exports alongside the `.STL` files here)*
+- **Spindle Rotor / Disc Assembly:** [cad/spindlefinal.stp](./cad/spindlefinal.stp) (`STEP`) | [cad/spindlefinal.stl](./cad/spindlefinal.stl) (`STL`)
+- **Sensor & Controller Housing:** [cad/housingfinal.stp](./cad/housingfinal.stp) (`STEP`) | [cad/housingfinal.stl](./cad/housingfinal.stl) (`STL`)
+- **All CAD files folder:** [cad/](./cad/)
 
 ---
 
