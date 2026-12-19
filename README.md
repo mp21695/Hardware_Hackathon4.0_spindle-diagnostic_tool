@@ -1,4 +1,4 @@
-# Physics-Informed Edge AI Spindle Condition Diagnostics (`Team_20`)
+# Spindle Condition Diagnostic Tool (`Team_20`)
 
 > **Hardware Hackathon 4.0 — Problem Statement 04: Spindle Condition Diagnostics**  
 > A low-cost, standalone, retrofit spindle condition monitoring system running **100% on-device on an ESP32-C3 (PCB Cupid Glyph C3)**—combining dual Butterworth band-pass DSP filtering, speed-adaptive baseline normalization, 6-second on-device calibration, Synchronous Zero-Current Motor Blanking, and a two-stage Edge AI engine (Weighted Anomaly Gate + 30-Tree Random Forest) with **`~0.29 ms` inference latency** and **zero cloud or laptop dependency**.
