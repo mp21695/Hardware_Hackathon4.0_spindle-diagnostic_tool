@@ -14,7 +14,7 @@
 | **ML Pipeline & Jupyter Notebook** | [ml_pipeline/](./ml_pipeline/) ([spindle_ml_pipeline.ipynb](./ml_pipeline/spindle_ml_pipeline.ipynb)) | Included |
 | **CraftifAI FirmGen Chat Export** | [firmgen/chat-c65bbe4e-88cc-4200-a88f-6a4a56e79fb1.html](./firmgen/chat-c65bbe4e-88cc-4200-a88f-6a4a56e79fb1.html) | Included (71 messages) |
 | **FirmGen Task List & Iteration Screenshots** | [firmgen/screenshots/](./firmgen/screenshots/) | Included (4 screenshots) |
-| **PCB Schematics & Design Files** | [pcb/](./pcb/) ([Schematic PDF](./pcb/spindle_controller_schematic_and_connections.pdf)) | Schematics included *(add KiCad source + Gerbers)* |
+| **PCB Design Files & Gerbers** | [pcb/Team_20.zip](./pcb/Team_20.zip), [pcb/gerbers/](./pcb/gerbers/), [Schematic PDF](./pcb/spindle_controller_schematic_and_connections.pdf) | Included (Gerbers + Drill + Schematics) |
 | **3D / CAD Enclosure & Spindle Rig** | [cad/spindlefinal.stp](./cad/spindlefinal.stp), [cad/housingfinal.stp](./cad/housingfinal.stp) (+ `.stl`) | Included (`.STP` + `.STL`) |
 | **Hardware & Team Photos** | [media/photos/](./media/photos/) | 4 prototype photos included *(add team group photo)* |
 | **Demo Video (1–2 min)** | *[Insert YouTube / Drive Demo Video URL Here](#10-demo-video--project-photos)* | *Add recorded video link* |
@@ -108,12 +108,13 @@ The tool runs a strictly sequential **four-stage real-time pipeline** every ~2 s
 
 > **Power Safety Precaution:** Always verify `U5` outputs `5.0 V` before connecting to `VBUS`, and **NEVER connect laptop USB-C while `J1` battery / Buck `5V → VBUS` is powered**.
 
-### 5.2 PCB & Schematic Links
+### 5.2 PCB, Gerber & Schematic Links
 
+- **Manufacturing Gerber Archive (`Team_20.zip`):** [pcb/Team_20.zip](./pcb/Team_20.zip)
+- **Extracted KiCad Gerbers & Drill Files (11 files):** [pcb/gerbers/](./pcb/gerbers/) (`F_Cu.gtl`, `B_Cu.gbl`, `F_Mask.gts`, `B_Mask.gbs`, `F_Paste.gtp`, `B_Paste.gbp`, `F_Silkscreen.gto`, `B_Silkscreen.gbo`, `Edge_Cuts.gm1`, `job.gbrjob`, `new_pcb_again.drl`)
 - **Schematic & Connections PDF:** [pcb/spindle_controller_schematic_and_connections.pdf](./pcb/spindle_controller_schematic_and_connections.pdf)
-- **KiCad Schematic (`Team_20.zip`):** [pcb/kicad_schematic_team20.jpg](./pcb/kicad_schematic_team20.jpg)
+- **KiCad Schematic (`new pcb again.kicad_sch`):** [pcb/kicad_schematic_team20.jpg](./pcb/kicad_schematic_team20.jpg)
 - **System Block & Wiring Diagram:** [pcb/system_wiring_diagram.jpg](./pcb/system_wiring_diagram.jpg)
-- **PCB Source & Gerber Folder:** [pcb/](./pcb/) *(upload KiCad `.kicad_sch`, `.kicad_pcb`, and Gerber `.zip` here)*
 
 <p align="center">
   <img src="./pcb/kicad_schematic_team20.jpg" alt="Team_20 KiCad Schematic" width="760"/>

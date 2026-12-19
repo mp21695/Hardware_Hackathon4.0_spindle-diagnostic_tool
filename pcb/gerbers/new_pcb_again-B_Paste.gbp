@@ -1,0 +1,13 @@
+G04 FastEDA Gerber Export*
+G04 Layer: B.Paste*
+%TF.GenerationSoftware,Protoflow,FastEDA,builtin*%
+%TF.CreationDate,2026-12-17T12:26:56+05:30*%
+%TF.ProjectId,new_pcb_again,6e65775f-7063-4625-9f61-6761696e2e6b,1.0*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,Paste,Bot*%
+%TF.FilePolarity,Positive*%
+%FSLAX46Y46*%
+%MOMM*%
+%LPD*%
+G01*
+M02*
